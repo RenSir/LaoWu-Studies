@@ -1,0 +1,9 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "com.salvend.oldwustories.mixin",
+  "compatibilityLevel": "JAVA_17",
+  "refmap": "laowu_studies.refmap.json",
+  "mixins": ["CatBehaviorMixin"],
+  "injectors": {"defaultRequire": 1}
+}
