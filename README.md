@@ -10,4 +10,4 @@ Windows 构建命令为 `gradlew.bat build`。客户端测试入口是 `gradlew.
 
 ## 上游与许可
 
-老吴学是面向 Minecraft 1.20.1 Forge 的《吴家物语》部分功能移植，基于 FunctionHookTJU（宇佐见函钩）的[《吴家物语》1.8.1](https://github.com/FunctionHookTJU/old_wu_java-template-26.2/releases/tag/1.8.1)。上游代码采用 CC0-1.0，老吴学新增的 Forge 移植代码采用 MIT。上游许可全文与素材来源见 [LICENSE-UPSTREAM-CC0.txt](LICENSE-UPSTREAM-CC0.txt)、[LICENSE](LICENSE) 和 [UPSTREAM.md](UPSTREAM.md)。
+老吴学是面向 Minecraft 1.20.1 Forge 的《吴家物语》部分功能移植，基于 FunctionHookTJU（宇佐见函钩）的[《吴家物语》1.8.1](https://github.com/FunctionHookTJU/old_wu_java-template-26.2/releases/tag/1.8.1)。上游代码采用 CC0-1.0，老吴学新增的 Forge 移植代码采用 MIT。猫音效和贴图归上游权利方所有。另行使用请联系上游作者。上游许可全文与素材来源见 [LICENSE-UPSTREAM-CC0.txt](LICENSE-UPSTREAM-CC0.txt)、[LICENSE](LICENSE) 和 [UPSTREAM.md](UPSTREAM.md)。
