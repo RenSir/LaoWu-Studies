@@ -2,11 +2,9 @@ package com.salvend.oldwustories.cat;
 
 import java.util.Comparator;
 import java.util.HashMap;
-import java.util.HashSet;
 import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
 import java.util.UUID;
 
 import com.salvend.oldwustories.OldWuStories;
@@ -30,6 +28,7 @@ import net.minecraft.world.phys.AABB;
 
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.event.entity.EntityLeaveLevelEvent;
+import net.minecraftforge.event.entity.player.PlayerEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
@@ -81,6 +80,7 @@ public final class MaodieLogic {
     private static final int RING_INTERVAL = 3;
     /** 血条心跳的扫描间隔。 */
     private static final int BOSS_BAR_SWEEP_INTERVAL = 20;
+    private static final double BOSS_BAR_RANGE_SQR = 128.0D * 128.0D;
 
     private static final Map<UUID, ServerBossEvent> BOSS_EVENTS = new HashMap<>();
     private static int bossBarSweepTick;
@@ -166,12 +166,23 @@ public final class MaodieLogic {
         }
     }
 
-    /**
-     * 血条心跳：定期校验每条血条对应的猫是否仍存在于任一维度。
-     *
-     * <p>实体被区块卸载后不再走 tick，也不会触发离开世界事件，
-     * 只有主动扫描才能发现这类孤儿血条。
-     */
+    @SubscribeEvent
+    public static void onPlayerChangedDimension(PlayerEvent.PlayerChangedDimensionEvent event) {
+        removeBossBarViewer((ServerPlayer) event.getEntity());
+    }
+
+    @SubscribeEvent
+    public static void onPlayerLoggedOut(PlayerEvent.PlayerLoggedOutEvent event) {
+        removeBossBarViewer((ServerPlayer) event.getEntity());
+    }
+
+    private static void removeBossBarViewer(ServerPlayer player) {
+        for (ServerBossEvent bossBar : BOSS_EVENTS.values()) {
+            bossBar.removePlayer(player);
+        }
+    }
+
+    /** 补查停止 tick 的耄耋和离开范围的观看者。 */
     @SubscribeEvent
     public static void onServerTick(TickEvent.ServerTickEvent event) {
         if (event.phase != TickEvent.Phase.END || BOSS_EVENTS.isEmpty()) {
@@ -185,21 +196,25 @@ public final class MaodieLogic {
         Iterator<Map.Entry<UUID, ServerBossEvent>> iterator = BOSS_EVENTS.entrySet().iterator();
         while (iterator.hasNext()) {
             Map.Entry<UUID, ServerBossEvent> entry = iterator.next();
-            if (!isStillMaodie(server, entry.getKey())) {
+            Cat cat = findMaodie(server, entry.getKey());
+            if (cat == null) {
                 entry.getValue().removeAllPlayers();
                 iterator.remove();
+            } else {
+                pruneBossBarViewers(cat, entry.getValue());
             }
         }
     }
 
-    private static boolean isStillMaodie(MinecraftServer server, UUID uuid) {
+    private static Cat findMaodie(MinecraftServer server, UUID uuid) {
         for (ServerLevel level : server.getAllLevels()) {
-            if (level.getEntity(uuid) instanceof Cat cat && isMaodie(cat)) {
-                return true;
+            if (level.getEntity(uuid) instanceof Cat cat && cat.isAlive() && isMaodie(cat)) {
+                return cat;
             }
         }
-        return false;
+        return null;
     }
+
 
     // ---------- 内部 ----------
 
@@ -248,17 +263,26 @@ public final class MaodieLogic {
         float ratio = Math.max(0.0F, Math.min(1.0F, cat.getHealth() / cat.getMaxHealth()));
         event.setProgress(ratio);
 
-        List<ServerPlayer> present = level.players();
-        Set<ServerPlayer> presentSet = new HashSet<>(present);
-        for (ServerPlayer player : List.copyOf(event.getPlayers())) {
-            if (!presentSet.contains(player)) {
-                event.removePlayer(player);
+        pruneBossBarViewers(cat, event);
+        for (ServerPlayer player : level.players()) {
+            if (canSeeBossBar(cat, player)) {
+                event.addPlayer(player);
             }
         }
-        for (ServerPlayer player : present) {
-            event.addPlayer(player);
+    }
+
+    private static void pruneBossBarViewers(Cat cat, ServerBossEvent bossBar) {
+        for (ServerPlayer player : List.copyOf(bossBar.getPlayers())) {
+            if (!canSeeBossBar(cat, player)) {
+                bossBar.removePlayer(player);
+            }
         }
     }
+
+    private static boolean canSeeBossBar(Cat cat, ServerPlayer player) {
+        return player.level() == cat.level() && player.distanceToSqr(cat) <= BOSS_BAR_RANGE_SQR;
+    }
+
 
     /**
      * 当前目标：按间隔重算并缓存，避免每 tick 做两次范围实体查询。
