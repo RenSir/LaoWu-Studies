@@ -5,7 +5,7 @@ plugins {
 }
 
 group = 'com.salvend.oldwustories'
-version = '0.2.1'
+version = '0.2.2'
 base.archivesName = 'laowu-studies-forge-1.20.1'
 java.toolchain.languageVersion = JavaLanguageVersion.of(17)
 
@@ -22,6 +22,10 @@ minecraft {
         }
         client {}
         server { args '--nogui' }
+        gameTestServer {
+            workingDirectory project.file('build/run-cat-variant-tests')
+            property 'forge.enabledGameTestNamespaces', 'laowu_studies'
+        }
     }
 }
 

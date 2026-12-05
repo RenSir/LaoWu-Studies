@@ -1,15 +1,23 @@
 package com.salvend.oldwustories.cat.client;
 
+import java.util.IdentityHashMap;
+import java.util.Map;
+import java.util.function.Function;
+
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.salvend.oldwustories.OldWuStories;
 import com.salvend.oldwustories.cat.CatData;
 import com.salvend.oldwustories.cat.CatState;
+import com.salvend.oldwustories.cat.FamousCatVariants;
 import com.salvend.oldwustories.cat.MaodieLogic;
 
 import net.minecraft.client.model.CatModel;
+import net.minecraft.client.model.geom.ModelLayers;
+import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.entity.CatRenderer;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
+import net.minecraft.client.renderer.entity.layers.CatCollarLayer;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.animal.Cat;
@@ -35,6 +43,7 @@ public class SalvendCatRenderer extends CatRenderer {
     private static final ResourceLocation MAODIE_HAQI_TEXTURE =
             new ResourceLocation(OldWuStories.MOD_ID, "textures/entity/haqi.png");
 
+    private final Map<CatModel<Cat>, HeadPose> headPoses = new IdentityHashMap<>();
     private final AngryCatModel angryModel;
     private final BattleCatModel battleModel;
     private final RecoveryCatModel recoveryModel;
@@ -43,14 +52,29 @@ public class SalvendCatRenderer extends CatRenderer {
 
     public SalvendCatRenderer(EntityRendererProvider.Context context) {
         super(context);
-        this.angryModel = new AngryCatModel(context.bakeLayer(AngryCatModel.LAYER));
-        this.battleModel = new BattleCatModel(context.bakeLayer(BattleCatModel.LAYER));
-        this.recoveryModel = new RecoveryCatModel(context.bakeLayer(RecoveryCatModel.LAYER));
-        this.hitGroundModel = new HitGroundCatModel(context.bakeLayer(HitGroundCatModel.LAYER));
+        this.model = bindHead(context.bakeLayer(ModelLayers.CAT), CatModel::new, false);
+        this.angryModel = bindHead(context.bakeLayer(AngryCatModel.LAYER), AngryCatModel::new, true);
+        this.battleModel = bindHead(context.bakeLayer(BattleCatModel.LAYER), BattleCatModel::new, true);
+        this.recoveryModel = bindHead(context.bakeLayer(RecoveryCatModel.LAYER), RecoveryCatModel::new, true);
+        this.hitGroundModel = bindHead(context.bakeLayer(HitGroundCatModel.LAYER), HitGroundCatModel::new, true);
         this.maodieModel = new MaodieCatModel(context.bakeLayer(MaodieCatModel.LAYER));
+        layers.removeIf(CatCollarLayer.class::isInstance);
+        addLayer(new CatCollarLayer(this, context.getModelSet()) {
+            @Override
+            public void render(PoseStack pose, MultiBufferSource buffers, int light, Cat cat,
+                               float limbSwing, float limbSwingAmount, float partialTick,
+                               float age, float headYaw, float headPitch) {
+                if (cat.getVariant() != FamousCatVariants.CHOUJU.get() || MaodieLogic.isMaodie(cat)) {
+                    super.render(pose, buffers, light, cat, limbSwing, limbSwingAmount,
+                            partialTick, age, headYaw, headPitch);
+                }
+            }
+        });
+        addLayer(new FamousCatAccessoryLayer(this, context));
     }
 
     public static void onRegisterLayers(EntityRenderersEvent.RegisterLayerDefinitions event) {
+        FamousCatAccessoryLayer.registerLayers(event);
         event.registerLayerDefinition(AngryCatModel.LAYER, AngryCatModel::createBodyLayer);
         event.registerLayerDefinition(BattleCatModel.LAYER, BattleCatModel::createBodyLayer);
         event.registerLayerDefinition(RecoveryCatModel.LAYER, RecoveryCatModel::createBodyLayer);
@@ -93,7 +117,33 @@ public class SalvendCatRenderer extends CatRenderer {
         } else if (CatData.getState(cat) == CatState.FLAT) {
             poseStack.scale(1.15F, 0.20F, 1.15F);
         }
+        if (!cat.isBaby() && !MaodieLogic.isMaodie(cat) && cat.getVariant() == FamousCatVariants.XIAOBIGA.get()) {
+            poseStack.scale(0.57F, 0.57F, 0.57F);
+        }
     }
+
+    private <M extends CatModel<Cat>> M bindHead(ModelPart root, Function<ModelPart, M> factory,
+                                                boolean nested) {
+        M model = factory.apply(root);
+        ModelPart parent = nested ? root.getChild("body") : null;
+        ModelPart head = parent == null ? root.getChild("head") : parent.getChild("head");
+        headPoses.put(model, new HeadPose(parent, head));
+        return model;
+    }
+
+    void applyHeadTransform(PoseStack pose) {
+        HeadPose parts = headPoses.get(this.model);
+        if (this.model.young) {
+            pose.scale(0.75F, 0.75F, 0.75F);
+            pose.translate(0.0F, 10.0F / 16, 4.0F / 16);
+        }
+        if (parts.parent() != null) {
+            parts.parent().translateAndRotate(pose);
+        }
+        parts.head().translateAndRotate(pose);
+    }
+
+    private record HeadPose(ModelPart parent, ModelPart head) {}
 
     private CatModel<Cat> modelFor(Cat cat) {
         if (MaodieLogic.isMaodie(cat)) {

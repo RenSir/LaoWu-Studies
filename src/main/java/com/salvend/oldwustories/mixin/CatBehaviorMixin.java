@@ -11,7 +11,14 @@ import com.salvend.oldwustories.cat.CatBehavior;
 import com.salvend.oldwustories.cat.CatData;
 import com.salvend.oldwustories.cat.CatExtra;
 
+import com.salvend.oldwustories.cat.FamousCatVariants;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.world.DifficultyInstance;
+import net.minecraft.world.entity.MobSpawnType;
+import net.minecraft.world.entity.SpawnGroupData;
+import net.minecraft.world.entity.animal.CatVariant;
+import net.minecraft.world.level.ServerLevelAccessor;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 import net.minecraft.world.entity.animal.Cat;
 
 /**
@@ -43,6 +50,19 @@ public abstract class CatBehaviorMixin implements CatAccess {
     @Inject(method = "tick", at = @At("TAIL"))
     private void oldwustories$tickBehavior(CallbackInfo ci) {
         CatBehavior.tick((Cat) (Object) this);
+    }
+
+    @Inject(method = "finalizeSpawn", at = @At("RETURN"))
+    private void laowu$rollNaturalVariant(ServerLevelAccessor level, DifficultyInstance difficulty,
+                                          MobSpawnType reason, SpawnGroupData group, CompoundTag tag,
+                                          CallbackInfoReturnable<SpawnGroupData> cir) {
+        Cat cat = (Cat) (Object) this;
+        if (reason == MobSpawnType.NATURAL || reason == MobSpawnType.CHUNK_GENERATION) {
+            CatVariant variant = FamousCatVariants.roll(cat.getRandom());
+            if (variant != null) {
+                cat.setVariant(variant);
+            }
+        }
     }
 
     /** 耄耋转换前的生命上限基准随实体存档，避免区块卸载或重进世界后被重置。 */

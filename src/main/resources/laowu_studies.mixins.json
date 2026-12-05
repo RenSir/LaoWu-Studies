@@ -4,6 +4,6 @@
   "package": "com.salvend.oldwustories.mixin",
   "compatibilityLevel": "JAVA_17",
   "refmap": "laowu_studies.refmap.json",
-  "mixins": ["CatBehaviorMixin"],
+  "mixins": ["CatBehaviorMixin", "CatNameTagMixin", "OcelotTrustMixin"],
   "injectors": {"defaultRequire": 1}
 }

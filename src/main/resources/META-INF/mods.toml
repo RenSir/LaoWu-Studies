@@ -3,9 +3,9 @@ loaderVersion="[47,48)"
 license="MIT (port code); see UPSTREAM.md for upstream materials"
 [[mods]]
 modId="laowu_studies"
-version="0.2.1"
+version="0.2.2"
 displayName="LaoWu Studies (老吴学)"
-description="Cat behavior, minecart attraction and Maodie for Minecraft 1.20.1."
+description="Cat variants, cat behavior, minecart attraction and Maodie for Minecraft 1.20.1."
 [[dependencies.laowu_studies]]
 modId="forge"
 mandatory=true
